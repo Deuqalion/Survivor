@@ -49,6 +49,7 @@ const NAJEMCA_PROMIEN_PODNIESIENIA = 42;
 const NAJEMCA_MAX_SZTYLETOW_NA_ZIEMI = 12;
 const NAJEMCA_MARGINES_ARENY = 300;
 const NAJEMCA_MIN_DYSTANS_OD_POSTACI = 300;
+const NAJEMCA_MIN_ODSTEP_BLIZNIAKOW = 350;   // klony z jednej salwy nie pojawiają się obok siebie
 const NAJEMCA_CZAS_POJAWIANIA_MS = 500;
 const NAJEMCA_OPOZNIENIE_PIERWSZEGO_UZYCIA_MS = 500;
 
@@ -322,23 +323,28 @@ function najemcaAktualizujSkaczacy(p, dtMs, staty1) {
 
 /* ---------- Bliźniaki ---------- */
 
-function najemcaLosujPozycjeBlizniaka() {
+function najemcaLosujPozycjeBlizniaka(zajete) {
   const m = Math.min(NAJEMCA_MARGINES_ARENY, canvas.width * 0.3, canvas.height * 0.3);
   let najlepsza = null;
   for (let i = 0; i < 80; i++) {
     const x = m + Math.random() * Math.max(1, canvas.width - 2 * m);
     const y = m + Math.random() * Math.max(1, canvas.height - 2 * m);
     const d = Math.hypot(x - postac.x, y - postac.y);
-    if (d >= NAJEMCA_MIN_DYSTANS_OD_POSTACI) return { x, y };
-    if (!najlepsza || d > najlepsza.d) najlepsza = { x, y, d };
+    // odstęp od już wylosowanych klonów z tej samej salwy (dąży do NAJEMCA_MIN_ODSTEP_BLIZNIAKOW)
+    const dK = (zajete || []).reduce((min, z) => Math.min(min, Math.hypot(x - z.x, y - z.y)), Infinity);
+    if (d >= NAJEMCA_MIN_DYSTANS_OD_POSTACI && dK >= NAJEMCA_MIN_ODSTEP_BLIZNIAKOW) return { x, y };
+    const wynik = Math.min(d, NAJEMCA_MIN_DYSTANS_OD_POSTACI) + Math.min(dK, NAJEMCA_MIN_ODSTEP_BLIZNIAKOW);
+    if (!najlepsza || wynik > najlepsza.wynik) najlepsza = { x, y, wynik };
   }
   return najlepsza;   // arena zbyt mała na idealne warunki: bierzemy najdalszy punkt
 }
 
 function najemcaPrzywolajBliznieta(p) {
   const ile = p >= MAX_POZIOM_UMIEJETNOSCI ? 2 : 1;
+  const zajete = najemcaBliznieta.filter(b => b.faza === "pojawia").map(b => ({ x: b.x, y: b.y }));
   for (let i = 0; i < ile; i++) {
-    const poz = najemcaLosujPozycjeBlizniaka();
+    const poz = najemcaLosujPozycjeBlizniaka(zajete);
+    if (poz) zajete.push(poz);
     if (!poz) continue;
     najemcaBliznieta.push({
       x: poz.x, y: poz.y,
@@ -401,7 +407,7 @@ function najemcaAktualizujBliznieta(dtMs) {
     const pC = poziomUmiejetnosci("odlamkowa");
     if (pC >= 0) {
       b.ciecieMs -= dtMs;
-      if (b.ciecieMs <= 0 && najemcaCzyWrogWZasiegu(b.x, b.y) && najemcaWykonajCiecie(b.x, b.y)) {
+      if (b.ciecieMs <= 0 && najemcaWykonajCiecie(b.x, b.y)) {   // klon tnie zawsze, także gdy nikogo nie ma w pobliżu
         b.ciecieMs = czasUmiejetnosciMs(CIECIE_CO_S[pC]);
       }
     }
