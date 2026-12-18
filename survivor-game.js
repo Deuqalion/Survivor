@@ -178,6 +178,7 @@ function obliczStatystyki(gracz) {
   let krwawienie = 0;
   let dodatkowePz = 0;
   let wartoscAtaku = 0;
+  let chciwosc = 0;                               // Sztylet 2 Najemcy: mnoży Obrażenia umiejętności i Prędkość ruchu
   let pancerz = 5;
   let kradziezZycia = 0;
   let predkoscAtaku = 0;
@@ -239,6 +240,7 @@ function obliczStatystyki(gracz) {
       else if (nazwa === "Mechatronika") szybkoscZaklecia += val;     // skrzynka narzędziowa Inżyniera (efekt do potwierdzenia)
       else if (nazwa === "Jad") { otrucie += val; wzmocnienieTrucizny += val; }   // Jad: pasywka = +x pp Szansy na otrucie i Wzmocnienia trucizny
       else if (nazwa === "Destrukcja") { wzmocnienieKrytyczne += val; wzmocnienieTrucizny += val; }   // Amunicja: pasywka = +x pp do obu wzmocnień
+      else if (nazwa === "Chciwość") chciwosc += val;                 // zastosowane po zsumowaniu (mnożnik, nie dodatek)
       else if (nazwa === "Czarnoksięstwo") { obrazeniaUmiejetnosci += val; szybkoscZaklecia += val; }   // Księga: pasywka = +x pp Obrażeń umiejętności i Szybkości zaklęcia
       else if (nazwa === "Prędkość ruchu: +20%") predkoscRuchuBonus += val;
       else if (nazwa === "Regeneracja PŻ 5%/sek") regeneracjaPzSek += val;
@@ -265,6 +267,12 @@ function obliczStatystyki(gracz) {
 
   // Precyzja Łowcy: dodatkowe Wzmocnienie krytyczne
   if (gracz === 1 && typeof bonusWzmocnieniaKrytycznegoLowcy === "function") wzmocnienieKrytyczne += bonusWzmocnieniaKrytycznegoLowcy();
+
+  // Chciwość: zwiększa SUMĘ Obrażeń umiejętności i Prędkości ruchu o x% (np. 60% OU i Chciwość 15% -> 69%)
+  if (chciwosc > 0) {
+    obrazeniaUmiejetnosci = obrazeniaUmiejetnosci * (1 + chciwosc / 100);
+    predkoscRuchuBonus = (100 + predkoscRuchuBonus) * (1 + chciwosc / 100) - 100;
+  }
 
   const finalnePz = Math.round((pz + dodatkowePz) * (1 + wzmocnieniePz / 100));
   const finalnyPancerz = Math.round(pancerz * (1 + wzmocnieniePancerza / 100));
@@ -873,7 +881,8 @@ function aktualizujRuchGracza(dtMs) {
   dy /= dlugosc;
 
   const staty1 = stan[1].staty;
-  const bonusRuchu = staty1 ? (staty1.predkoscRuchuBonus || 0) : 0;
+  let bonusRuchu = staty1 ? (staty1.predkoscRuchuBonus || 0) : 0;
+  if (typeof bonusPredkosciRuchuNajemcy === "function") bonusRuchu += bonusPredkosciRuchuNajemcy();   // Cięcie / Adrenalina (max)
   const aktualnaPredkoscGracza = BAZOWA_PREDKOSC_GRACZA * (1 + bonusRuchu / 100);
 
   postac.x += dx * aktualnaPredkoscGracza * (dtMs / 1000);
@@ -1382,6 +1391,9 @@ function zadajObrazeniaPostaci(typWroga, dmgPocisku) {
   const staty1 = stan[1].staty;
   if (!staty1) return;
 
+  // Najemca: Adrenalina — tarcza pochłania następny atak (survivor-najemca.js)
+  if (typeof pochlonTarczaNajemcy === "function" && pochlonTarczaNajemcy()) return;
+
   if (losujProcent() < (staty1.blok || 0)) {
     rundaStaty.bloki += 1;
     log("🔰 BLOKUJESZ atak wroga! (0 obrażeń)", "log-blok");
@@ -1542,8 +1554,16 @@ function wykonajPojedynczyAtak(cel, staty1, xZrodla, yZrodla, mnoznikPrzebicia =
   rundaStaty.obrazenia += dmg;
   rundaStaty.ataki += 1;
   if (opcje.zrodloDmg) dodajDmgUmiejetnosci(opcje.zrodloDmg, dmg);   // np. Ninjutsu / Rykoszet Shurikena
-  if (kryt) rundaStaty.kryty += 1;
-  if (przeszywkaAktywna) rundaStaty.przeszywki += 1;
+  // Kryty/przeszywki liczymy tylko tam, gdzie naprawdę było losowanie: trafienia, które nie mogą krytować
+  // (opcje.bezKryta) albo mają wymuszoną przeszywkę (opcje.wymusPrzeszywke), nie zniekształcają procentów.
+  if (!opcje.bezKryta) {
+    rundaStaty.atakiKryt += 1;
+    if (kryt) rundaStaty.kryty += 1;
+  }
+  if (!opcje.wymusPrzeszywke) {
+    rundaStaty.atakiPrzeszywka += 1;
+    if (przeszywkaAktywna) rundaStaty.przeszywki += 1;
+  }
   if (opcje.wynik) { opcje.wynik.kryt = kryt; opcje.wynik.przeszywka = przeszywkaAktywna; opcje.wynik.dmg = dmg; }   // odczyt dla umiejętności (np. Precyzja Łowcy)
   if (dmg > rundaStaty.najwiekszyCios) rundaStaty.najwiekszyCios = dmg;
 
@@ -1686,7 +1706,8 @@ function wykonajAtakMagiczny(cel, staty1, xZrodla, yZrodla, mnoznik = 1, opcje =
     xZrodla,
     yZrodla,
     kolorLinii: opcje.kolorLinii,
-    bezLinii: opcje.bezLinii
+    bezLinii: opcje.bezLinii,
+    przesuniecie: opcje.przesuniecieDmg   // np. dobicie znaku Najemcy: liczba z boku, nie na głównym trafieniu
   });
 
   if (cel.hp <= 0) zabijWroga(cel);
@@ -1792,6 +1813,8 @@ function atakGracza() {
   if (typeof czyZniwiarz === "function" && czyZniwiarz()) { atakZniwiarza(cel, staty1); return; }
   // Łowca: własny atak i umiejętności — survivor-lowca.js
   if (typeof czyLowca === "function" && czyLowca()) { atakLowcy(cel, staty1); return; }
+  // Najemca: własny atak i umiejętności — survivor-najemca.js
+  if (typeof czyNajemca === "function" && czyNajemca()) { atakNajemcy(cel, staty1); return; }
 
   const dx = cel.x - postac.x;
   const dy = cel.y - postac.y;
@@ -1968,6 +1991,7 @@ function aktualizujPociskiGracza(dtMs) {
     if (typeof jestPociskInzyniera === "function" && jestPociskInzyniera(pocisk)) return aktualizujPociskInzyniera(pocisk, dtMs, staty1);
     if (typeof jestPociskZniwiarza === "function" && jestPociskZniwiarza(pocisk)) return aktualizujPociskZniwiarza(pocisk, dtMs, staty1);
     if (typeof jestPociskLowcy === "function" && jestPociskLowcy(pocisk)) return aktualizujPociskLowcy(pocisk, dtMs, staty1);
+    if (typeof jestPociskNajemcy === "function" && jestPociskNajemcy(pocisk)) return aktualizujPociskNajemcy(pocisk, dtMs, staty1);
     pocisk.x += pocisk.dx * PREDKOSC_STRZALY_GRACZA * (dtMs / 1000);
     pocisk.y += pocisk.dy * PREDKOSC_STRZALY_GRACZA * (dtMs / 1000);
 
@@ -2478,6 +2502,7 @@ function rysujGre() {
   if (typeof rysujPlamyPajaka === "function") rysujPlamyPajaka(); // skażone obszary Kwasowej chmury
   if (typeof rysujObiektyInzyniera === "function") rysujObiektyInzyniera(); // działka, wieżyczki, kolczatki, gryzaki
   if (typeof rysujPodlozeZniwiarza === "function") rysujPodlozeZniwiarza(); // ściany bólu
+  if (typeof rysujPodlozeNajemcy === "function") rysujPodlozeNajemcy();     // sztylety wbite w ziemię
 
   ctx.beginPath();
   ctx.arc(postac.x, postac.y, 20, 0, Math.PI * 2);
@@ -2532,6 +2557,7 @@ function rysujGre() {
 
   if (typeof rysujZniwiarzaNaWierzchu === "function") rysujZniwiarzaNaWierzchu();   // kosy, duszki, dusze, banshee
   if (typeof rysujEfektyLowcy === "function") rysujEfektyLowcy();                   // obwódki Pogromcy, iskry, błyski
+  if (typeof rysujEfektyNajemcy === "function") rysujEfektyNajemcy();               // bliźniaki, znaki, tarcza, cięcie
 
   pociski.forEach(p => {
     if (p.typWroga === "arcyboss") {
@@ -2571,6 +2597,7 @@ function rysujGre() {
     if (typeof rysujPociskInzyniera === "function" && rysujPociskInzyniera(p)) return;
     if (typeof rysujPociskZniwiarza === "function" && rysujPociskZniwiarza(p)) return;
     if (typeof rysujPociskLowcy === "function" && rysujPociskLowcy(p)) return;
+    if (typeof rysujPociskNajemcy === "function" && rysujPociskNajemcy(p)) return;
     if (p.typ === "magiczna") {
       // fioletowa łza, nieco większa od zwykłej strzały: okrągły czubek z zaostrzonym ogonem
       const r = 7;
@@ -2864,6 +2891,7 @@ function petlaGry(teraz) {
   if (typeof aktualizujInzyniera === "function") aktualizujInzyniera(dtMs);
   if (typeof aktualizujZniwiarza === "function") aktualizujZniwiarza(dtMs);
   if (typeof aktualizujLowce === "function") aktualizujLowce(dtMs);
+  if (typeof aktualizujNajemce === "function") aktualizujNajemce(dtMs);
 
   aktualizujWrogowZBlokowaniem(dtMs, czasWirtualny);
   rozsunWrogow(czasWirtualny);
@@ -2911,6 +2939,7 @@ function rozpocznijGre() {
   if (typeof resetujInzyniera === "function") resetujInzyniera();
   if (typeof resetujZniwiarza === "function") resetujZniwiarza();
   if (typeof resetujLowce === "function") resetujLowce();
+  if (typeof resetujNajemce === "function") resetujNajemce();
   if (typeof resetujUmiejetnosci === "function") resetujUmiejetnosci(); // monety i umiejętności od zera
   rundaStaty = nowaRundaStaty();
   ukryjEkranKoncowy();
@@ -2977,6 +3006,8 @@ function nowaRundaStaty() {
     ataki: 0,            // liczba trafień (strzały + ogniwa łańcucha)
     kryty: 0,
     przeszywki: 0,
+    atakiKryt: 0,        // trafienia, które mogły krytować (mianownik % krytów)
+    atakiPrzeszywka: 0,  // trafienia z losowaniem przeszywki (mianownik % przeszywek)
     trucizna: 0,         // dodatkowe obrażenia z trucizny
     krwawienie: 0,       // obrażenia z tików krwawienia
     omdlenia: 0,         // ile razy ogłuszyłeś wroga
@@ -3051,9 +3082,9 @@ function pokazEkranKoncowy(wygrana) {
   ustawTekstEkranu("por-mag-p", `(${fmtProcentOd(magiczne, rs.obrazenia)})`);
 
   ustawTekstEkranu("por-kryty", fmtLiczbaPL(rs.kryty));
-  ustawTekstEkranu("por-kryty-p", `(${fmtProcentOd(rs.kryty, rs.ataki)})`);
+  ustawTekstEkranu("por-kryty-p", `(${fmtProcentOd(rs.kryty, rs.atakiKryt)})`);
   ustawTekstEkranu("por-przeszywki", fmtLiczbaPL(rs.przeszywki));
-  ustawTekstEkranu("por-przeszywki-p", `(${fmtProcentOd(rs.przeszywki, rs.ataki)})`);
+  ustawTekstEkranu("por-przeszywki-p", `(${fmtProcentOd(rs.przeszywki, rs.atakiPrzeszywka)})`);
   ustawTekstEkranu("por-trucizna", fmtLiczbaPL(rs.trucizna));
   ustawTekstEkranu("por-krwawienie", fmtLiczbaPL(rs.krwawienie));
   ustawTekstEkranu("por-omdlenia", `${fmtLiczbaPL(rs.omdlenia)} ${rs.omdlenia === 1 ? "raz" : "razy"}`);

@@ -1,6 +1,6 @@
 /* ============================================================
    SURVIVOR-BRONIE.JS
-   Wybór broni na początku gry: Łuk, Kostur, Pistolet, Shuriken, Pająk, Inżynier, Żniwiarz, Łowca.
+   Wybór broni na początku gry: Łuk, Kostur, Pistolet, Shuriken, Pająk, Inżynier, Żniwiarz, Łowca, Najemca.
    Każda broń podmienia:
      - grafikę itemu "bron" (slot 8) i "strzala" (slot 12) — na razie tylko grafiki,
      - zestaw 6 umiejętności pasywnych (nazwy, grafiki kafelków, opisy).
@@ -253,6 +253,45 @@ const UMIEJETNOSCI_LOWCA = [
   }
 ];
 
+/* Najemca: liczby zależne od Obrażeń umiejętności (OU) pokazywane w opisach, 1 miejsce po przecinku. */
+function najemcaLiczbaOU(wspolczynnik) {
+  const um = (typeof statyUmiejetnosci === "function") ? statyUmiejetnosci().um : 0;
+  return plLiczba(Math.round(um * wspolczynnik * 10) / 10);
+}
+
+const UMIEJETNOSCI_NAJEMCA = [
+  {
+    id: "elektryczna", nazwa: "Bliźniaki", plik: "NAJEMCA/blizniaki.png", kol: 0, wiersz: 0,
+    bonus: "Przywołujesz 2 klony.",
+    opis: p => `Co <span class="umiej-lvl">${[18, 17, 16, 15, 14][p]}</span>s na <span class="umiej-lvl">${[6, 8, 10, 12, 14][p]}</span>s przywołujesz klona imitującego Twoje umiejętności.`
+  },
+  {
+    id: "ognista", nazwa: "Skaczące ostrze", plik: "NAJEMCA/skaczace.png", kol: 1, wiersz: 0,
+    bonus: () => `Znaczy wroga: kolejne trafienie zadaje dodatkowo ${dmgMagiczne(1.05)}.`,
+    opis: p => `Co <span class="umiej-lvl">${plLiczba([10, 9.5, 9, 8.5, 8][p])}</span>s rzucasz sztylet zadający <span class="umiej-dmg">${dmgMagiczne([0.85, 0.9, 0.95, 1, 1.05][p])}</span> obrażeń magicznych. Dodatkowe cele: <span class="umiej-lvl">${p}</span>. Spada na ziemię, podniesienie wywołuje Cięcie.`
+  },
+  {
+    id: "odlamkowa", nazwa: "Cięcie", plik: "NAJEMCA/ciecie.png", kol: 0, wiersz: 1,
+    bonus: () => `Wykrada ${najemcaLiczbaOU(0.375)}% prędkości ruchu na 3s.`,
+    opis: p => `Co <span class="umiej-lvl">${plLiczba([6, 5.5, 5, 4.5, 4][p])}</span>s zadajesz wokół siebie <span class="umiej-dmg">${dmgMagiczne([0.65, 0.75, 0.85, 0.95, 1.05][p])}</span> obrażeń magicznych.`
+  },
+  {
+    id: "magiczna", nazwa: "Instynkt zabójcy", plik: "NAJEMCA/instynkt.png", kol: 1, wiersz: 1,
+    bonus: () => `Cele poniżej 40% PŻ: +${najemcaLiczbaOU(0.4375)}% obrażeń.`,
+    opis: p => `Te same umiejętności zadają o <span class="umiej-lvl">${[10, 13, 16, 19, 22][p]}%</span>+${najemcaLiczbaOU(0.15)}% więcej obrażeń temu samemu wrogowi.`
+  },
+  {
+    id: "potrojna", nazwa: "Adrenalina", plik: "NAJEMCA/adrenalina.png", kol: 0, wiersz: 2,
+    bonus: () => `Z tarczą: +${najemcaLiczbaOU(0.375)}% prędkości ruchu.`,
+    opis: p => `Co <span class="umiej-lvl">${[180, 165, 150, 135, 120][p]}</span>s otrzymujesz tarczę blokującą następny atak.`
+  },
+  {
+    id: "wampiryczna", nazwa: "Wampiryzm", plik: "NAJEMCA/wampsztylet.png", kol: 1, wiersz: 2,
+    bonus: "Kradzież życia: 5%",
+    opis: p => `Otrzymujesz wampiryzm zaklęć, który leczy Cię za <span class="umiej-lvl">${1 + p}%</span> zadanych obrażeń magicznych.`
+  }
+];
+
 /* Wspólny zabieg dla Księgi, Amunicji, Shuriken2 i Jada: jeden stały affix specjalny +
    (Wartość ataku ALBO Obrażenia umiejętności) + (Prędkość ataku ALBO Szybkość zaklęcia). */
 const AMUNICJA_MOZLIWE = ["Wartość ataku", "Obrażenia umiejętności", "Prędkość ataku", "Szybkość zaklęcia"];
@@ -355,6 +394,19 @@ BRONIE.lowca = {
   ulepszenieAmunicji: "Prędkość ataku: +35%"
 };
 
+BRONIE.najemca = {
+  nazwa: "Sztylet", nazwaAmunicji: "Sztylet", ikona: "🗡️",
+  zakresyBroni: { "Podstawowe obrażenia": { min: 3000, max: 4000 } },
+  bron: "sztylet.png", amunicja: "sztylet2.png",
+  umiejetnosci: UMIEJETNOSCI_NAJEMCA,
+  // Sztylet (2): stały unikalny affix "Chciwość" + (Wartość ataku | Obrażenia umiejętności) + (Prędkość ataku | Szybkość zaklęcia)
+  affixyAmunicji: ["Chciwość"],
+  mozliweAmunicji: AMUNICJA_MOZLIWE,
+  wykluczajaceAmunicji: AMUNICJA_WYKLUCZAJACE,
+  zakresyAmunicji: { "Obrażenia umiejętności": { min: 1, max: 10 } },
+  ulepszenieAmunicji: "Szybkość zaklęcia: +17%"
+};
+
 const ITEM_BRON = 8;   // itemy[8]  = "bron"
 // ITEM_STRZALA (12) pochodzi z config.js
 
@@ -412,7 +464,8 @@ const KLASY_WYBORU = [
   { klasa: "Szaman", bron: "pajak" },
   { klasa: "Inżynier", bron: "inzynier" },
   { klasa: "Żniwiarz", bron: "zniwiarz" },
-  { klasa: "Łowca", bron: "lowca" }
+  { klasa: "Łowca", bron: "lowca" },
+  { klasa: "Najemca", bron: "najemca" }
 ];
 
 /* Styl samej OKRĄGŁEJ ikony umiejętności "wyciętej" z kafelka: ten sam fragment grafiki co duża
@@ -509,7 +562,8 @@ const MODULY_KLAS = {
   pajak: ["czyPajak", "survivor-pajak.js"],
   inzynier: ["czyInzynier", "survivor-inzynier.js"],
   zniwiarz: ["czyZniwiarz", "survivor-zniwiarz.js"],
-  lowca: ["czyLowca", "survivor-lowca.js"]
+  lowca: ["czyLowca", "survivor-lowca.js"],
+  najemca: ["czyNajemca", "survivor-najemca.js"]
 };
 
 function brakujacyModulKlasy(id) {
@@ -553,7 +607,7 @@ function resetujWyborBroni() {
   ostatniaGranaBron = aktualnaBron;
 }
 
-/* Klawisze 1-8 wybierają klasę (kartę), gdy okno jest otwarte. */
+/* Klawisze 1-9 wybierają klasę (kartę), gdy okno jest otwarte. */
 document.addEventListener("keydown", event => {
   if (!wyborBroniOtwarty) return;
   const klasa = KLASY_WYBORU[Number(event.key) - 1];

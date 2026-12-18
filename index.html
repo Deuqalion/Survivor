@@ -48,18 +48,18 @@
             <div id="hp-fill-gracz" class="pasek-hp-fill"></div>
           </div>
         </div>
-        <span id="survivor-info" class="survivor-info"></span>
-
         <div id="wrog-panel" class="wrog-panel">
-          <div class="pasek-hp-etykieta">
-            <span id="wrog-nazwa">Wróg</span>
-            <span id="wrog-hp-tekst">0 / 0</span>
+          <div class="wrog-rzad-hp">
+            <span id="wrog-nazwa" class="wrog-nazwa">Wróg</span>
+            <div class="pasek-hp-tlo wrog-pasek">
+              <div id="wrog-hp-fill" class="pasek-hp-fill pasek-hp-fill-wrog"></div>
+              <span id="wrog-hp-tekst" class="wrog-hp-tekst">0 / 0</span>
+            </div>
           </div>
-          <div class="pasek-hp-tlo">
-            <div id="wrog-hp-fill" class="pasek-hp-fill pasek-hp-fill-wrog"></div>
+          <div class="wrog-staty-rzad">
+            <div class="wrog-pancerz">🛡️ Pancerz: <span id="wrog-pancerz">0</span></div>
+            <div class="wrog-pancerz">⚔️ Atak: <span id="wrog-atak">0</span></div>
           </div>
-          <div class="wrog-pancerz">🛡️ Pancerz: <span id="wrog-pancerz">0</span></div>
-          <div class="wrog-pancerz">⚔️ Atak: <span id="wrog-atak">0</span></div>
         </div>
       </div>
 
@@ -193,6 +193,7 @@
   <script src="survivor-inzynier.js"></script>
   <script src="survivor-zniwiarz.js"></script>
   <script src="survivor-lowca.js"></script>
+  <script src="survivor-najemca.js"></script>
   <script src="survivor-pistolet.js"></script>
   <script src="survivor-shuriken.js"></script>
   <script src="survivor-umiejetnosci.js"></script>

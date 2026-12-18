@@ -162,7 +162,7 @@ body { transform: none; }
 /* Panel wybranego wroga (klik LPM) — po prawej stronie HUD-u */
 .wrog-panel {
   display: none;
-  width: 420px;
+  width: 600px;            /* 170 nazwa + 10 odstęp + 420 pasek (pasek ma szerokość jak pierwotnie) */
   margin-left: auto;
   flex-shrink: 0;
 }
@@ -173,8 +173,55 @@ body { transform: none; }
   background: linear-gradient(#ff6a6a, #c42b2b);
 }
 
-.wrog-pancerz {
+/* pancerz i atak w jednej linii — stała wysokość panelu */
+.wrog-staty-rzad {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
   margin-top: 5px;
+  padding-left: 180px;     /* pancerz/atak równo pod paskiem zdrowia */
+  white-space: nowrap;
+}
+
+/* nazwa wroga po lewej stronie paska zdrowia, w jednej linii z nim */
+.wrog-rzad-hp {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 24px;
+}
+.wrog-nazwa {
+  flex: 0 0 170px;
+  display: flex;
+  justify-content: flex-end;   /* nazwa dosunięta do paska; dłuższa rośnie w lewo */
+  text-align: right;
+  white-space: nowrap;
+  font-size: 18px;
+  font-weight: bold;
+  color: #fff;
+  text-shadow: 1px 1px 3px #000;
+}
+.wrog-pasek {
+  flex: 0 0 420px;
+  width: 420px;
+}
+.wrog-hp-tekst {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;          /* cyfry wypełniają wysokość paska (22px), ok. 1px odstępu od krawędzi */
+  line-height: 1;
+  font-weight: bold;
+  color: #fff;
+  text-shadow: 1px 1px 3px #000, 0 0 4px #000;
+  white-space: nowrap;
+}
+
+.wrog-pancerz {
+  margin-top: 0;
   font-size: 20px;
   font-weight: bold;
   color: #e6ecff;

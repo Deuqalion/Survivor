@@ -56,7 +56,7 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(9, minmax(0, 1fr));
   gap: 0.7cqw;
 }
 
@@ -101,7 +101,7 @@
   margin: 0 0 1cqw;
   text-align: center;
   color: #ffd700;
-  font-size: 1.75cqw;
+  font-size: 1.6cqw;
   font-weight: bold;
   line-height: 1.15;
   text-shadow: 2px 3px 4px #000, 0 0 10px rgba(255, 215, 0, 0.3);

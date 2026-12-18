@@ -272,6 +272,10 @@ const affixy = [
     nazwa: "Destrukcja", min: 0, max: 30, suffix: "%", pasywka: true,
     opis: "Dodaje {x} Wzmocnienia krytycznego i Wzmocnienia trucizny."
   },
+  {
+    nazwa: "Chciwość", min: 0, max: 20, suffix: "%", pasywka: true,
+    opis: "Twoja ilość Obrażeń umiejętności oraz Szybkość ruchu zostają zwiększone o {x}."
+  },
   { 
     nazwa: "Zwykła strzała", 
     min: 100, 
